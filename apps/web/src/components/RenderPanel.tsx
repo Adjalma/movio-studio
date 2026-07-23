@@ -101,7 +101,7 @@ export function RenderPanel({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
+    <div className="card space-y-4 p-6">
       {job ? (
         <div className="space-y-3">
           <div className="flex items-center justify-between">

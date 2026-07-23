@@ -11,38 +11,27 @@ export default function SignupPage() {
   const [state, formAction] = useActionState(signUpAction, initialState);
 
   return (
-    <form action={formAction} className="space-y-4">
-      <h2 className="text-lg font-semibold text-slate-900">Criar conta</h2>
+    <form action={formAction} className="space-y-5">
+      <div>
+        <h2 className="text-lg font-semibold text-slate-900">Criar conta</h2>
+        <p className="mt-0.5 text-sm text-slate-500">Leva menos de um minuto.</p>
+      </div>
 
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <label htmlFor="fullName" className="text-sm font-medium text-slate-700">
           Nome
         </label>
-        <input
-          id="fullName"
-          name="fullName"
-          type="text"
-          required
-          autoComplete="name"
-          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
-        />
+        <input id="fullName" name="fullName" type="text" required autoComplete="name" className="w-full" />
       </div>
 
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <label htmlFor="email" className="text-sm font-medium text-slate-700">
           E-mail
         </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          required
-          autoComplete="email"
-          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
-        />
+        <input id="email" name="email" type="email" required autoComplete="email" className="w-full" />
       </div>
 
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <label htmlFor="password" className="text-sm font-medium text-slate-700">
           Senha
         </label>
@@ -53,7 +42,7 @@ export default function SignupPage() {
           required
           minLength={8}
           autoComplete="new-password"
-          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+          className="w-full"
         />
       </div>
 
@@ -64,7 +53,7 @@ export default function SignupPage() {
 
       <p className="text-center text-sm text-slate-500">
         Já tem conta?{" "}
-        <Link href="/login" className="font-medium text-slate-900 underline">
+        <Link href="/login" className="font-medium text-brand-accent hover:underline">
           Entrar
         </Link>
       </p>

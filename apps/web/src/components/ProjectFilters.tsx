@@ -51,7 +51,6 @@ export function ProjectFilters({
       <select
         value={currentStatus}
         onChange={(event) => updateParams({ status: event.target.value || undefined })}
-        className="rounded-md border border-slate-300 px-3 py-2 text-sm"
       >
         {STATUS_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
@@ -64,7 +63,7 @@ export function ProjectFilters({
         placeholder="Buscar por título…"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
-        className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
+        className="flex-1"
       />
     </div>
   );

@@ -206,7 +206,7 @@ export function AssetManager({ projectId }: { projectId: string }) {
         }}
         onClick={() => fileInputRef.current?.click()}
         className={`cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-colors ${
-          isDraggingOver ? "border-slate-500 bg-slate-50" : "border-slate-300"
+          isDraggingOver ? "border-brand-accent bg-brand-accent-light" : "border-slate-300 hover:border-slate-400"
         }`}
       >
         <p className="text-sm text-slate-600">Arraste fotos, vídeos ou áudio aqui, ou clique para escolher</p>

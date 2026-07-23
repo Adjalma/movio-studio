@@ -84,7 +84,7 @@ export function ProjectEditForm({
   }
 
   return (
-    <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-6">
+    <div className="card space-y-5 p-6">
       <div className="flex justify-end">
         <SaveIndicator status={status} />
       </div>
@@ -95,7 +95,7 @@ export function ProjectEditForm({
           value={values.title}
           maxLength={200}
           onChange={(event) => update("title", event.target.value)}
-          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+          className="w-full"
         />
       </Field>
 
@@ -105,7 +105,7 @@ export function ProjectEditForm({
           value={values.objective}
           maxLength={500}
           onChange={(event) => update("objective", event.target.value)}
-          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+          className="w-full"
         />
       </Field>
 
@@ -116,7 +116,7 @@ export function ProjectEditForm({
             value={values.targetAudience}
             maxLength={500}
             onChange={(event) => update("targetAudience", event.target.value)}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            className="w-full"
           />
         </Field>
         <Field label="Tom" htmlFor="tone">
@@ -125,7 +125,7 @@ export function ProjectEditForm({
             value={values.tone}
             maxLength={200}
             onChange={(event) => update("tone", event.target.value)}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            className="w-full"
           />
         </Field>
       </div>
@@ -137,7 +137,7 @@ export function ProjectEditForm({
             value={values.cta}
             maxLength={200}
             onChange={(event) => update("cta", event.target.value)}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            className="w-full"
           />
         </Field>
         <Field label="Duração alvo (s)" htmlFor="targetDurationSeconds">
@@ -148,7 +148,7 @@ export function ProjectEditForm({
             max={180}
             value={values.targetDurationSeconds}
             onChange={(event) => update("targetDurationSeconds", event.target.value)}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            className="w-full"
           />
         </Field>
       </div>
@@ -158,7 +158,7 @@ export function ProjectEditForm({
           id="templateKey"
           value={values.templateKey}
           onChange={(event) => update("templateKey", event.target.value)}
-          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+          className="w-full"
         >
           <option value="">Escolher depois</option>
           {templates.map((template) => (

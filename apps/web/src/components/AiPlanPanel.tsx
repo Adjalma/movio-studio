@@ -35,7 +35,7 @@ export function AiPlanPanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
+    <div className="card p-4">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-semibold text-slate-900">Roteiro (IA)</p>

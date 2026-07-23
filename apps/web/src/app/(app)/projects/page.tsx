@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Film } from "lucide-react";
 import { listProjects } from "@movio-studio/database";
 import { Button } from "@movio-studio/ui";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -26,27 +27,30 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-slate-900">Projetos</h1>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Projetos</h1>
+          <p className="mt-1 text-sm text-slate-500">{projects.length} projeto(s)</p>
+        </div>
         <Link href="/projects/new">
           <Button>Criar vídeo</Button>
         </Link>
       </div>
 
-      <ProjectFilters
-        currentStatus={params.status ?? ""}
-        currentSearch={params.search ?? ""}
-      />
+      <ProjectFilters currentStatus={params.status ?? ""} currentSearch={params.search ?? ""} />
 
       {projects.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-slate-300 p-10 text-center">
+        <div className="card px-6 py-16 text-center">
           <p className="text-sm text-slate-500">Nenhum projeto encontrado.</p>
         </div>
       ) : (
-        <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+        <div className="card divide-y divide-slate-100">
           {projects.map((project) => (
-            <li key={project.id} className="flex items-center justify-between px-4 py-3">
-              <Link href={`/projects/${project.id}`} className="flex-1">
-                <p className="font-medium text-slate-900">{project.title}</p>
+            <div key={project.id} className="flex items-center gap-4 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl hover:bg-slate-50">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
+                <Film size={18} />
+              </div>
+              <Link href={`/projects/${project.id}`} className="min-w-0 flex-1">
+                <p className="truncate font-medium text-slate-900">{project.title}</p>
                 <p className="text-xs text-slate-500">
                   {project.template_key ?? "sem template"} · atualizado em{" "}
                   {new Date(project.updated_at).toLocaleDateString("pt-BR")}
@@ -56,9 +60,9 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
                 <ProjectStatusBadge status={project.status} />
                 <ProjectRowActions projectId={project.id} />
               </div>
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );

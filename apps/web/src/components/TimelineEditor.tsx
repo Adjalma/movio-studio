@@ -229,7 +229,7 @@ function SceneCard({
     <li
       ref={setNodeRef}
       style={style}
-      className="flex gap-4 rounded-lg border border-slate-200 bg-white p-3"
+      className="card flex gap-4 p-3"
     >
       <div
         {...attributes}

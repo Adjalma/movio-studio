@@ -10,14 +10,14 @@ export function NewProjectForm({ templates }: { templates: { key: string; name: 
   const [state, formAction] = useActionState(createProjectAction, initialState);
 
   return (
-    <form action={formAction} className="space-y-5 rounded-xl border border-slate-200 bg-white p-6">
+    <form action={formAction} className="card space-y-5 p-6">
       <Field label="Título" htmlFor="title" required>
         <input
           id="title"
           name="title"
           required
           maxLength={200}
-          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+          className="w-full"
           placeholder="Ex: 3 dicas para vender mais no Instagram"
         />
       </Field>
@@ -27,7 +27,7 @@ export function NewProjectForm({ templates }: { templates: { key: string; name: 
           id="objective"
           name="objective"
           maxLength={500}
-          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+          className="w-full"
           placeholder="Ex: gerar reconhecimento de marca"
         />
       </Field>
@@ -38,7 +38,7 @@ export function NewProjectForm({ templates }: { templates: { key: string; name: 
             id="targetAudience"
             name="targetAudience"
             maxLength={500}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            className="w-full"
           />
         </Field>
         <Field label="Tom" htmlFor="tone">
@@ -46,7 +46,7 @@ export function NewProjectForm({ templates }: { templates: { key: string; name: 
             id="tone"
             name="tone"
             maxLength={200}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            className="w-full"
             placeholder="Ex: descontraído, direto, inspirador"
           />
         </Field>
@@ -58,7 +58,7 @@ export function NewProjectForm({ templates }: { templates: { key: string; name: 
             id="cta"
             name="cta"
             maxLength={200}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            className="w-full"
             placeholder="Ex: siga para mais dicas"
           />
         </Field>
@@ -69,7 +69,7 @@ export function NewProjectForm({ templates }: { templates: { key: string; name: 
             type="number"
             min={1}
             max={180}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            className="w-full"
             placeholder="30"
           />
         </Field>
@@ -79,7 +79,7 @@ export function NewProjectForm({ templates }: { templates: { key: string; name: 
         <select
           id="templateKey"
           name="templateKey"
-          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+          className="w-full"
           defaultValue=""
         >
           <option value="">Escolher depois</option>
