@@ -179,7 +179,7 @@ export function TimelineEditor({
       </div>
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <DndContext id="timeline-editor-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={timeline.scenes.map((s) => s.id)} strategy={verticalListSortingStrategy}>
           <ul className="space-y-3">
             {timeline.scenes.map((scene) => (

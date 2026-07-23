@@ -258,7 +258,7 @@ export function AssetManager({ projectId }: { projectId: string }) {
       ) : assets.length === 0 && uploads.length === 0 ? (
         <p className="text-sm text-slate-400">Nenhum arquivo enviado ainda.</p>
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <DndContext id="asset-manager-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={assets.map((a) => a.id)} strategy={rectSortingStrategy}>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
               {assets.map((asset) => (
