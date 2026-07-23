@@ -25,6 +25,9 @@ const serverEnvSchema = z.object({
   AI_PROVIDER: z.enum(["openai", "anthropic", "perplexity", "deepseek"]).optional(),
   AI_MODEL: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
+  OPENAI_API_KEY: z.string().optional(),
+  /** Override to point AI_PROVIDER=openai at any OpenAI-compatible gateway instead of api.openai.com. */
+  OPENAI_BASE_URL: z.string().url().optional(),
   SIGNED_URL_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
   /** Only required by routes that call the worker (e.g. asset upload completion). */
   INTERNAL_API_SECRET: z.string().min(16).optional(),
@@ -39,6 +42,8 @@ export const serverEnv = parseEnv(serverEnvSchema, {
   AI_PROVIDER: process.env.AI_PROVIDER,
   AI_MODEL: process.env.AI_MODEL,
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+  OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+  OPENAI_BASE_URL: process.env.OPENAI_BASE_URL,
   SIGNED_URL_TTL_SECONDS: process.env.SIGNED_URL_TTL_SECONDS,
   INTERNAL_API_SECRET: process.env.INTERNAL_API_SECRET,
   WORKER_INTERNAL_URL: process.env.WORKER_INTERNAL_URL,
