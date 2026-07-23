@@ -1,0 +1,7 @@
+{
+  "extends": "../../packages/config/tsconfig/node-library.json",
+  "compilerOptions": {
+    "jsx": "react-jsx"
+  },
+  "include": ["src"]
+}

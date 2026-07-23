@@ -1,0 +1,35 @@
+{
+  "name": "@movio-studio/video-renderer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@movio-studio/database": "workspace:*",
+    "@movio-studio/video-compositions": "workspace:*",
+    "@movio-studio/video-processing": "workspace:*",
+    "@movio-studio/video-types": "workspace:*",
+    "@remotion/bundler": "4.0.290",
+    "@remotion/renderer": "4.0.290",
+    "bullmq": "5.34.5",
+    "ioredis": "5.4.2",
+    "pino": "9.6.0",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@movio-studio/config": "workspace:*",
+    "@types/node": "^22.10.2",
+    "eslint": "^9.17.0",
+    "tsx": "4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

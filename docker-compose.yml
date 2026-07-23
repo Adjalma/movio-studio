@@ -1,0 +1,55 @@
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - movio-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  video-renderer:
+    build:
+      context: .
+      dockerfile: apps/video-renderer/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "3001:3001"
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./apps/video-renderer/src:/app/apps/video-renderer/src
+      - movio-renderer-tmp:/tmp/movio
+    command: ["pnpm", "--filter", "@movio-studio/video-renderer", "dev"]
+
+  # Optional integrated local environment. Most days `pnpm dev:web` on the
+  # host is faster to iterate on; this exists for a one-command full stack.
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      WORKER_INTERNAL_URL: http://video-renderer:3001
+    ports:
+      - "3000:3000"
+    depends_on:
+      - redis
+      - video-renderer
+    profiles:
+      - full
+
+volumes:
+  movio-redis-data:
+  movio-renderer-tmp:

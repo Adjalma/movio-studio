@@ -1,0 +1,2 @@
+-- Populated in Fase 1 (dados/auth) alongside the first migrations
+-- (workspaces, profiles, video_projects, ...). Intentionally empty in Fase 0.
