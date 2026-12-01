@@ -7,7 +7,7 @@ let redis: Redis | null = null;
 
 function getRedis(): Redis {
   if (!redis) {
-    redis = new Redis(serverEnv.REDIS_URL, { maxRetriesPerRequest: null });
+    redis = new Redis(serverEnv.REDIS_URL, { maxRetriesPerRequest: 1, connectTimeout: 3000, commandTimeout: 5000 });
   }
   return redis;
 }

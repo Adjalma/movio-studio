@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FolderKanban } from "lucide-react";
+import { LayoutDashboard, FolderKanban, Activity } from "lucide-react";
 import { cn } from "@movio-studio/ui";
 
 const NAV_ITEMS = [
@@ -10,12 +10,13 @@ const NAV_ITEMS = [
   { href: "/projects", label: "Projetos", icon: FolderKanban },
 ];
 
-export function SidebarNav() {
+export function SidebarNav({ canAdmin = false }: { canAdmin?: boolean }) {
   const pathname = usePathname();
+  const items = canAdmin ? [...NAV_ITEMS, { href: "/admin/renders", label: "Renderizações", icon: Activity }] : NAV_ITEMS;
 
   return (
     <nav className="flex flex-1 flex-col gap-1 px-3">
-      {NAV_ITEMS.map((item) => {
+      {items.map((item) => {
         const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`);
         const Icon = item.icon;
         return (

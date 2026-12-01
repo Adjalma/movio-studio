@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@movio-studio/ui";
 
 interface VideoPlan {
@@ -10,6 +11,7 @@ interface VideoPlan {
   cta: string;
   musicMoodSuggestion?: string;
   warnings: string[];
+  scenes: { assetId: string; durationMs: number; onScreenText?: string }[];
 }
 
 export function AiPlanPanel({ projectId }: { projectId: string }) {
@@ -17,6 +19,46 @@ export function AiPlanPanel({ projectId }: { projectId: string }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [script, setScript] = useState("");
+  const [narrating, setNarrating] = useState(false);
+  const [voiceMessage, setVoiceMessage] = useState<string | null>(null);
+  const [applying, setApplying] = useState(false);
+  const router = useRouter();
+
+  async function applyPlan() {
+    if (!plan) return;
+    setApplying(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/projects/${projectId}/timeline/apply-plan`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(plan),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.message ?? "Não foi possível aplicar o roteiro.");
+      router.refresh();
+      setIsOpen(false);
+    } catch (err) { setError(err instanceof Error ? err.message : "Falha ao aplicar roteiro."); }
+    finally { setApplying(false); }
+  }
+
+  async function generateVoiceover() {
+    setNarrating(true);
+    setVoiceMessage(null);
+    try {
+      const response = await fetch(`/api/projects/${projectId}/voiceover`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: script, language: "pt-BR" }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.message ?? "Não foi possível gerar a narração.");
+      setVoiceMessage("Narração criada. Selecione-a no editor de timeline e salve.");
+      router.refresh();
+    } catch (err) {
+      setVoiceMessage(err instanceof Error ? err.message : "Falha ao gerar narração.");
+    } finally {
+      setNarrating(false);
+    }
+  }
 
   async function handleGenerate() {
     setIsLoading(true);
@@ -26,6 +68,7 @@ export function AiPlanPanel({ projectId }: { projectId: string }) {
       const body = await response.json().catch(() => null);
       if (!response.ok) throw new Error(body?.message ?? "Não foi possível gerar o roteiro.");
       setPlan(body.plan as VideoPlan);
+      setScript(body.plan.voiceoverScript ?? "");
       setIsOpen(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao gerar roteiro.");
@@ -58,11 +101,12 @@ export function AiPlanPanel({ projectId }: { projectId: string }) {
           <p>
             <span className="font-medium text-slate-700">Gancho:</span> {plan.hook}
           </p>
-          {plan.voiceoverScript ? (
-            <p>
-              <span className="font-medium text-slate-700">Narração:</span> {plan.voiceoverScript}
-            </p>
-          ) : null}
+          <label className="block font-medium text-slate-700" htmlFor="voiceover-script">Narração (revise antes de enviar ao provedor)</label>
+          <textarea id="voiceover-script" className="w-full rounded-lg border border-slate-200 p-2" rows={4} maxLength={4000} value={script} onChange={(event) => setScript(event.target.value)} />
+          <Button variant="secondary" size="sm" onClick={generateVoiceover} disabled={narrating || !script.trim()}>
+            {narrating ? "Gerando áudio…" : "Gerar narração TTS"}
+          </Button>
+          {voiceMessage ? <p role="status" className="text-sm text-slate-600">{voiceMessage}</p> : null}
           <p>
             <span className="font-medium text-slate-700">CTA:</span> {plan.cta}
           </p>
@@ -73,9 +117,18 @@ export function AiPlanPanel({ projectId }: { projectId: string }) {
               ))}
             </ul>
           ) : null}
-          <p className="text-xs text-slate-400">
-            Copie o gancho/CTA para as legendas das cenas no editor abaixo.
-          </p>
+          <div className="space-y-2">
+            <p className="font-medium text-slate-700">Cenas sugeridas</p>
+            <ol className="list-inside list-decimal text-slate-600">
+              {plan.scenes.map((scene, index) => (
+                <li key={index}>{(scene.durationMs / 1000).toFixed(1)} s — {scene.onScreenText ?? "Sem legenda"}</li>
+              ))}
+            </ol>
+            <Button onClick={applyPlan} disabled={applying}>
+              {applying ? "Aplicando…" : "Aplicar roteiro como nova versão"}
+            </Button>
+            <p className="text-xs text-slate-400">A nova versão preserva versões anteriores; revise as cenas antes de renderizar.</p>
+          </div>
         </div>
       ) : null}
     </div>

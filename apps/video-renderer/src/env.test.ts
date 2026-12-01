@@ -13,12 +13,12 @@ const envSchema = z.object({
 describe("worker env schema", () => {
   it("accepts a fully configured environment", () => {
     const result = parseEnv(envSchema, {
-      SUPABASE_URL: "https://project.supabase.co",
+      SUPABASE_URL: "https://supabase.example.invalid",
       SUPABASE_SERVICE_ROLE_KEY: "service-role-key",
       REDIS_URL: "redis://localhost:6379",
     });
 
-    expect(result.SUPABASE_URL).toBe("https://project.supabase.co");
+    expect(result.SUPABASE_URL).toBe("https://supabase.example.invalid");
   });
 
   it("throws a readable error when required variables are missing", () => {

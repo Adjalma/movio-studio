@@ -3,6 +3,7 @@ import { createLogger } from "./logger.js";
 import { createRedisConnection } from "./redis.js";
 import { createHttpServer } from "./httpServer.js";
 import { createWorkerSupabaseClient } from "./supabaseAdmin.js";
+import { reconcileJobFailure } from "./render/reconcile.js";
 import { createRenderWorker } from "./render/queue.js";
 
 function main() {
@@ -12,12 +13,7 @@ function main() {
   const redis = createRedisConnection(env.REDIS_URL);
   redis.on("error", (error) => logger.error({ err: error }, "redis connection error"));
 
-  const httpServer = createHttpServer({
-    redis,
-    logger,
-    port: env.HEALTH_PORT,
-    internalApiSecret: env.INTERNAL_API_SECRET,
-  });
+
 
   const supabase = createWorkerSupabaseClient(env);
 
@@ -31,7 +27,24 @@ function main() {
     concurrency: env.RENDERER_CONCURRENCY,
     tempDir: env.RENDERER_TEMP_DIR,
     renderTimeoutMs: env.RENDER_TIMEOUT_MS,
+    browserExecutable: env.RENDERER_BROWSER_EXECUTABLE,
   });
+
+  const httpServer = createHttpServer({
+    redis, logger, port: env.HEALTH_PORT, internalApiSecret: env.INTERNAL_API_SECRET,
+    getMetrics: () => retryQueue.getJobCounts("waiting", "active", "delayed", "completed", "failed"),
+  });
+  let reconciling = false;
+  const reconciliation = setInterval(async () => {
+    if (reconciling) return;
+    reconciling = true;
+    try {
+      const failed = await retryQueue.getFailed(0, 99);
+      for (const job of failed) await reconcileJobFailure(supabase, job).catch(() => logger.warn({ jobId: job.id }, "terminal failure reconciliation deferred"));
+    } catch { logger.warn("queue reconciliation unavailable"); }
+    finally { reconciling = false; }
+  }, 60_000);
+  reconciliation.unref();
 
   logger.info(
     { concurrency: env.RENDERER_CONCURRENCY, tempDir: env.RENDERER_TEMP_DIR },
@@ -40,6 +53,7 @@ function main() {
 
   const shutdown = (signal: NodeJS.Signals) => {
     logger.info({ signal }, "shutting down");
+    clearInterval(reconciliation);
     httpServer.close();
     Promise.all([renderWorker.close(), retryQueue.close(), redis.quit()])
       .catch((error: unknown) => logger.error({ err: error }, "error during shutdown"))

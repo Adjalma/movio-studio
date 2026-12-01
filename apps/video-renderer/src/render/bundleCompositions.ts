@@ -18,10 +18,13 @@ let bundleLocationPromise: Promise<string> | null = null;
 export function getBundleLocation(logger: Logger): Promise<string> {
   if (!bundleLocationPromise) {
     logger.info({ entryPoint: ENTRY_POINT }, "bundling video-compositions for rendering");
-    bundleLocationPromise = bundle({ entryPoint: ENTRY_POINT }).then((location) => {
+    bundleLocationPromise = bundle({ entryPoint: ENTRY_POINT, webpackOverride: (config) => ({
+      ...config,
+      resolve: { ...config.resolve, extensionAlias: { ...config.resolve?.extensionAlias, ".js": [".js", ".ts", ".tsx"] } },
+    }) }).then((location) => {
       logger.info({ location }, "video-compositions bundled");
       return location;
-    });
+    }).catch((error: unknown) => { bundleLocationPromise = null; throw error; });
   }
   return bundleLocationPromise;
 }

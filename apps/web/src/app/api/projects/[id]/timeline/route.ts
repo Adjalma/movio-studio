@@ -1,7 +1,7 @@
-import { createTimelineVersion, getLatestTimeline, type Json } from "@movio-studio/database";
+import { createTimelineVersion, getLatestTimeline, getProject, listProjectAssets, type Json } from "@movio-studio/database";
 import { videoTimelineSchema } from "@movio-studio/video-types";
 import { z } from "zod";
-import { ApiErrors, jsonOk, withApiRoute } from "@/lib/api-response";
+import { ApiError, ApiErrors, jsonOk, withApiRoute } from "@/lib/api-response";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 interface RouteContext {
@@ -32,6 +32,12 @@ export const POST = withApiRoute<RouteContext>(async (request, context) => {
   if (!user) throw ApiErrors.unauthorized();
 
   const { timeline } = saveTimelineSchema.parse(await request.json());
+  await getProject(supabase, projectId);
+  const assets = new Map((await listProjectAssets(supabase, projectId)).map((asset) => [asset.id, asset.kind]));
+  const invalidVisual = timeline.scenes.some((scene) => assets.get(scene.assetId) !== scene.kind);
+  const invalidVoice = timeline.audio.voiceoverAssetId && !["voiceover", "audio"].includes(assets.get(timeline.audio.voiceoverAssetId) ?? "");
+  const invalidMusic = timeline.audio.musicAssetId && !["music", "audio"].includes(assets.get(timeline.audio.musicAssetId) ?? "");
+  if (invalidVisual || invalidVoice || invalidMusic) throw new ApiError(400, "invalid_assets", "A timeline referencia mídias inválidas ou ausentes do projeto.");
 
   const row = await createTimelineVersion(supabase, {
     project_id: projectId,

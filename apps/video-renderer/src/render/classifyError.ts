@@ -46,7 +46,7 @@ export function classifyError(error: unknown): ErrorClassification {
     return {
       retryable: isTransient,
       code: isTransient ? "transient_error" : "render_error",
-      message: error.message.slice(0, 500),
+      message: isTransient ? "Falha transitória no render. Tente novamente." : "Falha durante a renderização. Verifique a timeline e as mídias.",
     };
   }
 

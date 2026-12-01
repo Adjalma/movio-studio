@@ -4,6 +4,7 @@ import type { VideoTimeline } from "@movio-studio/video-types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { TimelineEditor } from "@/components/TimelineEditor";
+import { ClientOnly } from "@/components/ClientOnly";
 import { AiPlanPanel } from "@/components/AiPlanPanel";
 
 interface TimelinePageProps {
@@ -28,7 +29,7 @@ export default async function TimelinePage({ params }: TimelinePageProps) {
       const { data } = await admin.storage
         .from(STORAGE_BUCKETS.projectAssets)
         .createSignedUrl(asset.storage_path, PREVIEW_URL_TTL_SECONDS);
-      return { id: asset.id, previewUrl: data?.signedUrl ?? null };
+      return { id: asset.id, kind: asset.kind, name: asset.original_filename, previewUrl: data?.signedUrl ?? null };
     }),
   );
 
@@ -43,12 +44,15 @@ export default async function TimelinePage({ params }: TimelinePageProps) {
 
       <AiPlanPanel projectId={projectId} />
 
+      <ClientOnly>
       <TimelineEditor
+        key={timelineRow?.id ?? "new"}
         projectId={projectId}
         initialTimeline={(timelineRow?.timeline as VideoTimeline | undefined) ?? null}
         assets={assetsWithUrls}
         hasTemplate={Boolean(project.template_key)}
       />
+      </ClientOnly>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 # Runbook — Movio Studio
 
-> Procedimentos operacionais. Muitos dos sistemas referenciados aqui (fila BullMQ, `video_render_jobs`, alertas) só existem a partir da Fase 4/6 — cada seção diz explicitamente o que já funciona na Fase 0 e o que ainda é o plano.
+> Procedimentos operacionais para o MVP; utilize apenas infraestrutura isolada de desenvolvimento durante testes.
 
 ## Diagnóstico rápido (Fase 0 — disponível hoje)
 
@@ -24,10 +24,22 @@ Se `docker-compose` não estiver rodando: `pnpm docker:up`, depois `docker compo
 
 **Sintoma**: `video_render_jobs.status = 'processing'` sem atualização de `progress`/`updated_at` por mais que um TTL razoável (ex.: 2× `RENDER_TIMEOUT_MS`).
 
-**Procedimento planejado**:
-1. Checar `video_render_logs` do job para o último evento registrado.
-2. Confirmar se o worker que pegou o job ainda está de pé (`GET /health`); se não, o job ficou órfão de um worker que morreu no meio do processamento.
-3. Um processo de limpeza (a implementar na Fase 4) marca jobs travados como `failed` com `error_code = 'stuck_timeout'` após o TTL, liberando o slot de idempotência para um novo render.
+**Procedimento**:
+1. Consultar os estados recentes em `/admin/renders` com conta owner/admin.
+2. Consultar `video_render_logs` e a saúde do worker.
+3. O BullMQ detecta jobs com lock expirado, tenta recuperá-los e emite eventos
+   de falha terminal. O worker reconcilia falhas confirmadas com o estado do
+   banco (incluindo rechecagem periódica dos últimos 100 jobs falhos).
+4. Jobs órfãos sem registro na fila ou registros em retrying exigem diagnóstico
+   manual; não marque um job ativo como falho apenas por tempo de execução.
+
+### Métricas internas
+
+`GET /internal/metrics` no worker exige o header `x-internal-secret` com o
+segredo compartilhado configurado. Responde somente com contagens de jobs
+waiting/active/delayed/completed/failed e uptime. Não exponha este endpoint
+publicamente nem registre o valor do segredo. Sentry e alertas externos são
+opcionais e ainda não foram integrados.
 
 ## Job falho (Fase 4+)
 

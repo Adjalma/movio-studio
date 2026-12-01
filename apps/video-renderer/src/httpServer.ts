@@ -9,8 +9,9 @@ export function createHttpServer(params: {
   logger: Logger;
   port: number;
   internalApiSecret: string;
+  getMetrics: () => Promise<Record<string, number>>;
 }): Server {
-  const { redis, logger, port, internalApiSecret } = params;
+  const { redis, logger, port, internalApiSecret, getMetrics } = params;
 
   const server = createServer((req, res) => {
     if (req.method === "GET" && req.url === "/health") {
@@ -24,6 +25,22 @@ export function createHttpServer(params: {
           res.writeHead(500, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ status: "error" }));
         });
+      return;
+    }
+
+    if (req.method === "GET" && req.url === "/internal/metrics") {
+      if (req.headers["x-internal-secret"] !== internalApiSecret) {
+        res.writeHead(401, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "unauthorized" }));
+        return;
+      }
+      getMetrics().then((counts) => {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ service: "video-renderer", queue: counts, uptimeSeconds: Math.round(process.uptime()) }));
+      }).catch(() => {
+        res.writeHead(503, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "metrics_unavailable" }));
+      });
       return;
     }
 

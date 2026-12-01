@@ -4,6 +4,7 @@ import type { MovioSupabaseClient } from "@movio-studio/database";
 import { RENDER_QUEUE_NAME, type RenderJobPayload } from "@movio-studio/video-types";
 import type { Logger } from "../logger.js";
 import { processRenderJob, RetryableRenderError } from "./renderPipeline.js";
+import { reconcileJobFailure } from "./reconcile.js";
 
 const MAX_RETRY_DELAY_MS = 60_000;
 const BASE_RETRY_DELAY_MS = 5_000;
@@ -15,6 +16,7 @@ export function createRenderWorker(params: {
   concurrency: number;
   tempDir: string;
   renderTimeoutMs: number;
+  browserExecutable?: string;
 }): { worker: Worker<RenderJobPayload>; retryQueue: Queue<RenderJobPayload> } {
   // BullMQ Worker/Queue instances each need their own blocking Redis
   // connection — sharing one directly between them causes contention.
@@ -31,6 +33,7 @@ export function createRenderWorker(params: {
           logger: params.logger,
           tempDir: params.tempDir,
           renderTimeoutMs: params.renderTimeoutMs,
+          browserExecutable: params.browserExecutable,
         });
       } catch (error) {
         if (error instanceof RetryableRenderError) {
@@ -51,9 +54,12 @@ export function createRenderWorker(params: {
     { connection: params.redisConnection, concurrency: params.concurrency },
   );
 
-  worker.on("failed", (job, error) => {
-    params.logger.error({ err: error, jobId: job?.id }, "render worker job failed unexpectedly");
+  worker.on("failed", (job) => {
+    params.logger.error({ jobId: job?.id }, "render worker job failed unexpectedly");
+    if (job) void reconcileJobFailure(params.supabase, job).catch(() => params.logger.warn({ jobId: job.id }, "terminal failure reconciliation deferred"));
   });
+  worker.on("stalled", (jobId) => params.logger.warn({ jobId }, "BullMQ detected stalled job"));
+  worker.on("error", () => params.logger.error("render worker connection error"));
 
   return { worker, retryQueue };
 }

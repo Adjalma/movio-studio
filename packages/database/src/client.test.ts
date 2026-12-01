@@ -4,7 +4,7 @@ import { createSupabaseServiceRoleClient } from "./client.js";
 describe("createSupabaseServiceRoleClient", () => {
   it("builds a client without persisting a session", () => {
     const client = createSupabaseServiceRoleClient({
-      url: "https://example.supabase.co",
+      url: "https://supabase.example.invalid",
       serviceRoleKey: "test-key",
     });
 

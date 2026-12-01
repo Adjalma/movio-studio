@@ -1,4 +1,4 @@
-import { createAiGeneration, getProject, listProjectAssets, type Json } from "@movio-studio/database";
+import { createAiGeneration, getProject, listProjectAssets, listWorkspaceMembers, type Json } from "@movio-studio/database";
 import { createConfiguredAiProvider, type AiAssetSummary } from "@movio-studio/ai";
 import { templateKeySchema } from "@movio-studio/video-types";
 import { ApiError, ApiErrors, jsonOk, withApiRoute } from "@/lib/api-response";
@@ -33,6 +33,8 @@ export const POST = withApiRoute<RouteContext>(async (_request, context) => {
   await enforceRateLimit({ key: `generate-plan:${user.id}`, limit: 10, windowSeconds: 60 });
 
   const project = await getProject(supabase, projectId);
+  const member = (await listWorkspaceMembers(supabase, project.workspace_id)).find((m) => m.user_id === user.id);
+  if (!member || !["owner", "admin", "editor"].includes(member.role)) throw ApiErrors.forbidden();
   if (!project.template_key || !project.objective || !project.target_duration_seconds) {
     throw new ApiError(
       400,
@@ -77,7 +79,7 @@ export const POST = withApiRoute<RouteContext>(async (_request, context) => {
   let plan;
   try {
     plan = await provider.generateVideoPlan(input);
-  } catch (error) {
+  } catch {
     await createAiGeneration(supabase, {
       workspace_id: project.workspace_id,
       project_id: projectId,
@@ -86,7 +88,7 @@ export const POST = withApiRoute<RouteContext>(async (_request, context) => {
       feature: "generate_video_plan",
       input_summary: input as unknown as Json,
       status: "error",
-      error_message: error instanceof Error ? error.message : "unknown error",
+      error_message: "Falha do provedor de IA.",
     });
     throw new ApiError(502, "ai_generation_failed", "Não foi possível gerar o roteiro. Tente novamente.");
   }

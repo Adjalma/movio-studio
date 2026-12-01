@@ -40,6 +40,8 @@ async function callJson<TOutput>(params: {
 }): Promise<TOutput> {
   const response = await fetch(params.endpoint, {
     method: "POST",
+    signal: AbortSignal.timeout(60_000),
+    redirect: "error",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${params.apiKey}`,
@@ -54,8 +56,7 @@ async function callJson<TOutput>(params: {
   });
 
   if (!response.ok) {
-    const bodyText = await response.text().catch(() => "");
-    throw new Error(`AI gateway request failed (${response.status}): ${bodyText.slice(0, 300)}`);
+    throw new Error(`AI gateway request failed (${response.status}).`);
   }
 
   const data = (await response.json()) as {

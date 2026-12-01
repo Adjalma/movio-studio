@@ -18,6 +18,8 @@ import { Button } from "@movio-studio/ui";
 
 interface AssetPreview {
   id: string;
+  kind: string;
+  name: string;
   previewUrl: string | null;
 }
 
@@ -165,6 +167,21 @@ export function TimelineEditor({
         />
       </div>
 
+      <div className="card p-4">
+        <label htmlFor="voiceover-select" className="block text-sm font-medium text-slate-700">Narração</label>
+        <select id="voiceover-select" className="mt-2 w-full rounded-lg border border-slate-200 p-2"
+          value={timeline.audio.voiceoverAssetId ?? ""} onChange={(event) => {
+            const value = event.target.value;
+            setTimeline({ ...timeline, audio: { ...timeline.audio, voiceoverAssetId: value || undefined } });
+            setIsDirty(true);
+            setSaveStatus("idle");
+          }}>
+          <option value="">Sem narração</option>
+          {assets.filter((asset) => asset.kind === "voiceover" || asset.kind === "audio").map((asset) => (
+            <option key={asset.id} value={asset.id}>{asset.name}</option>
+          ))}
+        </select>
+      </div>
       <div className="flex items-center justify-between">
         <h3 className="text-base font-semibold text-slate-900">Cenas ({timeline.scenes.length})</h3>
         <div className="flex items-center gap-3">

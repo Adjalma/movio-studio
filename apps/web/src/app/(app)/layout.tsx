@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Clapperboard, LogOut, Plus } from "lucide-react";
 import { Button } from "@movio-studio/ui";
+import { listWorkspaceMembers } from "@movio-studio/database";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/lib/workspace";
 import { SidebarNav } from "@/components/SidebarNav";
@@ -9,6 +10,9 @@ import { signOutAction } from "../(auth)/actions";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createSupabaseServerClient();
   const workspace = await getCurrentWorkspace(supabase);
+  const { data: { user } } = await supabase.auth.getUser();
+  const membership = user ? (await listWorkspaceMembers(supabase, workspace.id)).find((m) => m.user_id === user.id) : undefined;
+  const canAdmin = Boolean(membership && ["owner", "admin"].includes(membership.role));
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -30,7 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
 
         <div className="mt-6">
-          <SidebarNav />
+          <SidebarNav canAdmin={canAdmin} />
         </div>
 
         <div className="mt-auto border-t border-slate-100 p-3">

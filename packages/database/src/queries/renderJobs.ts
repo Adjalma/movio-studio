@@ -99,3 +99,10 @@ export async function listRenderLogs(
     .order("created_at", { ascending: true });
   return unwrap("listRenderLogs", result);
 }
+
+/** Workspace-scoped overview; uses the session client and its RLS policies. */
+export async function listWorkspaceRenderJobs(client: MovioSupabaseClient, workspaceId: string): Promise<VideoRenderJob[]> {
+  const result = await client.from("video_render_jobs").select("*")
+    .eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(100);
+  return unwrap("listWorkspaceRenderJobs", result);
+}

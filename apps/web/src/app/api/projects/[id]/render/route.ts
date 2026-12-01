@@ -34,6 +34,9 @@ export const POST = withApiRoute<RouteContext>(async (_request, context) => {
   const idempotencyKey = `${projectId}:${timeline.version}`;
   const existing = await findActiveRenderJob(supabase, idempotencyKey);
   if (existing) {
+    // A previous request may have timed out while enqueuing. The stable
+    // queue job ID makes re-issuing the enqueue safe.
+    if (existing.status === "queued" || existing.status === "pending") await enqueueRenderJob({ renderJobId: existing.id });
     return jsonOk({ renderJob: existing });
   }
 

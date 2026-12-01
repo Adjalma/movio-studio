@@ -8,6 +8,7 @@ const envSchema = z.object({
   REDIS_URL: z.string().min(1),
   /** Shared secret for apps/web -> worker server-to-server calls (e.g. POST /internal/probe-asset). */
   INTERNAL_API_SECRET: z.string().min(16),
+  RENDERER_BROWSER_EXECUTABLE: z.string().min(1).optional(),
   RENDERER_CONCURRENCY: z.coerce.number().int().positive().default(1),
   RENDERER_TEMP_DIR: z.string().min(1).default("/tmp/movio"),
   RENDER_TIMEOUT_MS: z.coerce.number().int().positive().default(900_000),

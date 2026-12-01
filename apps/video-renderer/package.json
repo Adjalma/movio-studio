@@ -8,7 +8,8 @@
     "start": "tsx src/index.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "smoke:render": "tsx src/render/smoke.ts"
   },
   "dependencies": {
     "@movio-studio/database": "workspace:*",

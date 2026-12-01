@@ -12,7 +12,10 @@ export function createRedisConnection(redisUrl: string): Redis {
 
 export async function pingRedis(redis: Redis): Promise<boolean> {
   try {
-    const result = await redis.ping();
+    const result = await Promise.race([
+      redis.ping(),
+      new Promise<string>((resolve) => { const timer = setTimeout(() => resolve("TIMEOUT"), 3000); timer.unref(); }),
+    ]);
     return result === "PONG";
   } catch {
     return false;

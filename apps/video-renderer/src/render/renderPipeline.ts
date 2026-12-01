@@ -11,6 +11,7 @@ import {
   updateRenderJob,
   type MovioSupabaseClient,
 } from "@movio-studio/database";
+import { probeMedia } from "@movio-studio/video-processing";
 import { RENDER_PROGRESS_STEPS, videoTimelineSchema } from "@movio-studio/video-types";
 import { makeCancelSignal, selectComposition, renderMedia, renderStill } from "@remotion/renderer";
 import { TEMPLATE_COMPONENTS } from "@movio-studio/video-compositions/registry";
@@ -27,6 +28,7 @@ export interface RenderPipelineDeps {
   logger: Logger;
   tempDir: string;
   renderTimeoutMs: number;
+  browserExecutable?: string;
 }
 
 export async function processRenderJob(renderJobId: string, deps: RenderPipelineDeps): Promise<void> {
@@ -35,6 +37,8 @@ export async function processRenderJob(renderJobId: string, deps: RenderPipeline
   const log = logger.child({ renderJobId });
 
   const job = await getRenderJob(supabase, renderJobId);
+
+  if (["completed", "failed", "cancelled"].includes(job.status)) return;
 
   if (job.cancel_requested_at) {
     await markCancelled(supabase, renderJobId, log);
@@ -60,6 +64,8 @@ export async function processRenderJob(renderJobId: string, deps: RenderPipeline
 
     const assets = await listProjectAssets(supabase, job.project_id);
     const assetUrls = await buildAssetUrlMap(supabase, assets);
+    const required = [...timeline.scenes.map((scene) => scene.assetId), timeline.audio.musicAssetId, timeline.audio.voiceoverAssetId];
+    if (required.some((id) => id && !assetUrls[id])) throw new Error("A required timeline asset is unavailable.");
 
     assertCancelPoint(job.cancel_requested_at);
 
@@ -75,6 +81,7 @@ export async function processRenderJob(renderJobId: string, deps: RenderPipeline
       serveUrl: bundleLocation,
       id: timeline.template.key,
       inputProps,
+      browserExecutable: deps.browserExecutable ?? null,
     });
 
     await updateRenderJob(supabase, renderJobId, { progress: RENDER_PROGRESS_STEPS.rendering_start });
@@ -91,6 +98,8 @@ export async function processRenderJob(renderJobId: string, deps: RenderPipeline
 
     const outputVideoPath = path.join(jobDir, "video.mp4");
 
+    let progressWrite: Promise<unknown> = Promise.resolve();
+    let lastProgress: number = RENDER_PROGRESS_STEPS.rendering_start;
     try {
       await renderMedia({
         composition,
@@ -99,20 +108,26 @@ export async function processRenderJob(renderJobId: string, deps: RenderPipeline
         outputLocation: outputVideoPath,
         inputProps,
         cancelSignal,
+        browserExecutable: deps.browserExecutable ?? null,
         timeoutInMilliseconds: deps.renderTimeoutMs,
         onProgress: ({ progress }) => {
           const pct = Math.round(
             RENDER_PROGRESS_STEPS.rendering_start +
               progress * (RENDER_PROGRESS_STEPS.rendering_end - RENDER_PROGRESS_STEPS.rendering_start),
           );
-          void updateRenderJob(supabase, renderJobId, { progress: pct });
+          if (pct <= lastProgress) return;
+          lastProgress = pct;
+          progressWrite = progressWrite.then(() => updateRenderJob(supabase, renderJobId, { progress: pct }))
+            .catch(() => log.warn("progress update failed"));
         },
       });
     } finally {
       clearInterval(cancelPoll);
+      await progressWrite;
     }
 
-    await assertOutputValid(outputVideoPath);
+    assertCancelPoint((await getRenderJob(supabase, renderJobId)).cancel_requested_at);
+    await assertOutputValid(outputVideoPath, timeline.canvas);
 
     await updateRenderJob(supabase, renderJobId, { progress: RENDER_PROGRESS_STEPS.thumbnail });
     const outputThumbnailPath = path.join(jobDir, "thumbnail.jpg");
@@ -123,6 +138,7 @@ export async function processRenderJob(renderJobId: string, deps: RenderPipeline
       inputProps,
       frame: 0,
       imageFormat: "jpeg",
+      browserExecutable: deps.browserExecutable ?? null,
     });
 
     await updateRenderJob(supabase, renderJobId, {
@@ -202,10 +218,15 @@ async function markCancelled(supabase: MovioSupabaseClient, renderJobId: string,
   log.info("render job was already cancel-requested before pickup");
 }
 
-async function assertOutputValid(outputVideoPath: string): Promise<void> {
+export async function assertOutputValid(outputVideoPath: string, expected: { width: number; height: number; fps: number; durationMs: number }): Promise<void> {
   const stats = await stat(outputVideoPath).catch(() => null);
   if (!stats || stats.size === 0) {
     throw new Error("Rendered output file is missing or empty.");
+  }
+  const probe = await probeMedia(outputVideoPath);
+  if (probe.videoCodec !== "h264" || probe.width !== expected.width || probe.height !== expected.height ||
+      probe.fps !== expected.fps || probe.durationMs === null || Math.abs(probe.durationMs - expected.durationMs) > 100) {
+    throw new Error("Rendered video metadata is inconsistent with the timeline.");
   }
 }
 
@@ -271,7 +292,7 @@ async function handleRenderFailure(
   log: Logger,
 ): Promise<void> {
   const classification = classifyError(error);
-  log.error({ err: error, classification }, "render job failed");
+  log.error({ classification }, "render job failed");
   await logEvent(supabase, job.id, "error", classification.code, classification.message);
 
   const canRetry = classification.retryable && job.attempt + 1 < job.max_attempts;
@@ -288,7 +309,7 @@ async function handleRenderFailure(
   }
 
   await updateRenderJob(supabase, job.id, {
-    status: "failed",
+    status: classification.code === "cancelled" ? "cancelled" : "failed",
     finished_at: new Date().toISOString(),
     error_code: classification.code,
     error_message: classification.message,

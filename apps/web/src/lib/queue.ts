@@ -11,7 +11,7 @@ let queue: Queue<RenderJobPayload> | null = null;
 
 function getQueue(): Queue<RenderJobPayload> {
   if (!queue) {
-    const connection = new Redis(serverEnv.REDIS_URL, { maxRetriesPerRequest: null });
+    const connection = new Redis(serverEnv.REDIS_URL, { maxRetriesPerRequest: 1, connectTimeout: 3000, commandTimeout: 5000 });
     queue = new Queue<RenderJobPayload>(RENDER_QUEUE_NAME, { connection });
   }
   return queue;
@@ -19,6 +19,7 @@ function getQueue(): Queue<RenderJobPayload> {
 
 export async function enqueueRenderJob(payload: RenderJobPayload): Promise<void> {
   await getQueue().add("render", payload, {
+    jobId: payload.renderJobId,
     attempts: 1, // the worker owns retry decisions per-error (see docs/video-pipeline.md); BullMQ doesn't blindly retry everything.
     removeOnComplete: { age: 24 * 60 * 60 },
     removeOnFail: { age: 7 * 24 * 60 * 60 },
